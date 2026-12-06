@@ -61,6 +61,38 @@ namespace MWBase
         virtual int getJournalIndex(const ESM::RefId& id) const = 0;
         ///< Get the journal index.
 
+        virtual MWDialogue::QuestStatus getQuestStatus(const ESM::RefId& id) const = 0;
+        ///< Get the current lifecycle state of a quest.
+
+        virtual bool setQuestFinished(const ESM::RefId& id, bool finished) = 0;
+        ///< Transition an active quest to completed, or restart a completed quest.
+
+        virtual bool failQuest(const ESM::RefId& id,
+            MWDialogue::QuestTransitionSource source = MWDialogue::QuestTransitionSource::System,
+            const ESM::RefId& sourceId = {})
+            = 0;
+        ///< Mark an active quest as failed.
+
+        virtual bool abandonQuest(const ESM::RefId& id,
+            MWDialogue::QuestTransitionSource source = MWDialogue::QuestTransitionSource::System,
+            const ESM::RefId& sourceId = {})
+            = 0;
+        ///< Mark an active quest as abandoned.
+
+        virtual bool reacceptQuest(const ESM::RefId& id, int stage = -1,
+            MWDialogue::QuestTransitionSource source = MWDialogue::QuestTransitionSource::System,
+            const ESM::RefId& sourceId = {})
+            = 0;
+        ///< Reaccept a failed or abandoned quest. A negative stage means the quest's initial stage.
+
+        virtual MWDialogue::QuestTransitionResult validateQuestTransition(
+            const MWDialogue::QuestTransitionRequest& request) const
+            = 0;
+        ///< Validate a transition without changing any state.
+
+        virtual bool applyQuestTransition(const MWDialogue::QuestTransitionRequest& request) = 0;
+        ///< Validate and atomically apply a transition.
+
         virtual void addTopic(const ESM::RefId& topicId, const ESM::RefId& infoId, const MWWorld::Ptr& actor) = 0;
         /// \note topicId must be lowercase
 

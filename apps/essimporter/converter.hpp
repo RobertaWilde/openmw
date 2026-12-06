@@ -493,6 +493,7 @@ namespace ESSImport
                 esm.startRecord(ESM::REC_QUES);
                 ESM::QuestState state;
                 state.mFinished = 0;
+                state.mStatus = 1; // MWDialogue::QuestStatus::Active
                 state.mState = it->second.mIndex;
                 state.mTopic = ESM::RefId::stringRefId(it->first);
                 state.save(esm);

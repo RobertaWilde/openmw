@@ -13,11 +13,19 @@ namespace MWDialogue
         TEntryContainer mJournal;
         TQuestContainer mQuests;
         TTopicContainer mTopics;
+        mutable QuestTransitionTable mTransitionTable;
 
     private:
         Topic& getTopic(const ESM::RefId& id);
 
         bool isThere(const ESM::RefId& topicId, const ESM::RefId& infoId = ESM::RefId()) const;
+
+        void ensureQuestTable(const ESM::RefId& id) const;
+
+        static QuestStateSnapshot makeSnapshot(const Quest& quest);
+
+        QuestTransitionRequest makeRequest(const Quest& quest, int targetStage, QuestStatus targetStatus,
+            QuestTransitionKind kind, QuestTransitionSource source, const ESM::RefId& sourceId = {}) const;
 
     public:
         Journal();
@@ -39,6 +47,23 @@ namespace MWDialogue
 
         int getJournalIndex(const ESM::RefId& id) const override;
         ///< Get the journal index.
+
+        QuestStatus getQuestStatus(const ESM::RefId& id) const override;
+
+        bool setQuestFinished(const ESM::RefId& id, bool finished) override;
+
+        bool failQuest(const ESM::RefId& id, QuestTransitionSource source = QuestTransitionSource::System,
+            const ESM::RefId& sourceId = {}) override;
+
+        bool abandonQuest(const ESM::RefId& id, QuestTransitionSource source = QuestTransitionSource::System,
+            const ESM::RefId& sourceId = {}) override;
+
+        bool reacceptQuest(const ESM::RefId& id, int stage = -1,
+            QuestTransitionSource source = QuestTransitionSource::System, const ESM::RefId& sourceId = {}) override;
+
+        QuestTransitionResult validateQuestTransition(const QuestTransitionRequest& request) const override;
+
+        bool applyQuestTransition(const QuestTransitionRequest& request) override;
 
         void addTopic(const ESM::RefId& topicId, const ESM::RefId& infoId, const MWWorld::Ptr& actor) override;
         /// \note topicId must be lowercase

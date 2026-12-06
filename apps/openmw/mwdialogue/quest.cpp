@@ -1,9 +1,11 @@
 #include "quest.hpp"
 
 #include <algorithm>
+#include <stdexcept>
 
 #include <components/esm3/queststate.hpp>
 
+#include "../mwbase/journal.hpp"
 #include "../mwbase/luamanager.hpp"
 #include "../mwworld/esmstore.hpp"
 
@@ -14,22 +16,30 @@ namespace MWDialogue
     Quest::Quest()
         : Topic()
         , mIndex(0)
-        , mFinished(false)
+        , mStatus(QuestStatus::NotStarted)
+        , mRevision(0)
     {
     }
 
     Quest::Quest(const ESM::RefId& topic)
         : Topic(topic)
         , mIndex(0)
-        , mFinished(false)
+        , mStatus(QuestStatus::NotStarted)
+        , mRevision(0)
     {
     }
 
     Quest::Quest(const ESM::QuestState& state)
         : Topic(state.mTopic)
         , mIndex(state.mState)
-        , mFinished(state.mFinished != 0)
+        , mStatus(static_cast<QuestStatus>(state.mStatus))
+        , mRevision(state.mRevision)
     {
+        if (state.mStatus == ESM::QuestState::sUnknownStatus)
+            mStatus = state.mFinished != 0 ? QuestStatus::Completed : QuestStatus::Active;
+
+        if (mStatus == QuestStatus::NotStarted && state.mFinished != 0)
+            mStatus = QuestStatus::Completed;
     }
 
     std::string_view Quest::getName() const
@@ -51,19 +61,45 @@ namespace MWDialogue
 
     void Quest::setIndex(int index)
     {
-        // The index must be set even if no related journal entry was found
-        MWBase::Environment::get().getLuaManager()->questUpdated(mTopic, index);
+        MWBase::Journal* journal = MWBase::Environment::get().getJournal();
+        if (journal->getQuestOrNull(mTopic) != this)
+            throw std::logic_error("Quest is not attached to the active journal");
+
+        journal->setJournalIndex(mTopic, index);
+    }
+
+    QuestStatus Quest::getStatus() const
+    {
+        return mStatus;
+    }
+
+    std::uint64_t Quest::getRevision() const
+    {
+        return mRevision;
+    }
+
+    void Quest::applyState(int index, QuestStatus status, std::uint64_t revision)
+    {
+        if (mIndex != index)
+            MWBase::Environment::get().getLuaManager()->questUpdated(mTopic, index);
+
         mIndex = index;
+        mStatus = status;
+        mRevision = revision;
     }
 
     bool Quest::isFinished() const
     {
-        return mFinished;
+        return isTerminalQuestStatus(mStatus);
     }
 
     void Quest::setFinished(bool finished)
     {
-        mFinished = finished;
+        MWBase::Journal* journal = MWBase::Environment::get().getJournal();
+        if (journal->getQuestOrNull(mTopic) != this)
+            throw std::logic_error("Quest is not attached to the active journal");
+
+        journal->setQuestFinished(mTopic, finished);
     }
 
     bool Quest::addEntry(const JournalEntry& entry)
@@ -77,15 +113,6 @@ namespace MWDialogue
         if (info == dialogue->mInfo.end() || info->mData.mJournalIndex == -1)
             throw std::runtime_error("unknown journal entry for topic " + mTopic.toDebugString());
 
-        if (info->mQuestStatus == ESM::DialInfo::QS_Finished || info->mQuestStatus == ESM::DialInfo::QS_Restart)
-            mFinished = info->mQuestStatus == ESM::DialInfo::QS_Finished;
-
-        if (info->mData.mJournalIndex > mIndex)
-        {
-            mIndex = info->mData.mJournalIndex;
-            MWBase::Environment::get().getLuaManager()->questUpdated(mTopic, mIndex);
-        }
-
         for (TEntryIter iter(mEntries.begin()); iter != mEntries.end(); ++iter)
             if (iter->mInfoId == entry.mInfoId)
                 return info->mQuestStatus == ESM::DialInfo::QS_Restart;
@@ -98,6 +125,8 @@ namespace MWDialogue
     {
         state.mTopic = getTopic();
         state.mState = mIndex;
-        state.mFinished = mFinished;
+        state.mFinished = isFinished();
+        state.mStatus = static_cast<unsigned char>(mStatus);
+        state.mRevision = mRevision;
     }
 }

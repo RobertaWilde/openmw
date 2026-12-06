@@ -15,6 +15,7 @@ file(GLOB UNITTEST_SRC_FILES
     mwworld/testpositioncellgrid.cpp
 
     mwdialogue/testkeywordsearch.cpp
+    mwdialogue/testqueststate.cpp
 
     mwgui/tooltips.cpp
     mwgui/weightedsearch.cpp

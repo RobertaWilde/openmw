@@ -339,6 +339,9 @@ namespace MWLua
         quest["id"] = sol::readonly_property([](const Quest& q) -> std::string { return q.mQuestId.serializeText(); });
         quest["started"] = sol::readonly_property(
             [journal](const Quest& q) { return journal->getQuestOrNull(q.mQuestId) != nullptr; });
+        quest["status"] = sol::readonly_property([journal](const Quest& q) -> std::string_view {
+            return MWDialogue::getQuestStatusName(journal->getQuestStatus(q.mQuestId));
+        });
         quest["finished"] = sol::property(
             [journal](const Quest& q) -> bool {
                 const MWDialogue::Quest* questPtr = journal->getQuestOrNull(q.mQuestId);
@@ -350,9 +353,39 @@ namespace MWLua
                 if (!q.mMutable)
                     throw std::runtime_error("Value can only be changed in global or player scripts!");
                 context.mLuaManager->addAction(
-                    [q, finished, journal] { journal->getOrStartQuest(q.mQuestId).setFinished(finished); },
+                    [q, finished, journal] { journal->setQuestFinished(q.mQuestId, finished); },
                     "setQuestFinishedAction");
             });
+        quest["fail"] = [context](const Quest& q) {
+            if (!q.mMutable)
+                throw std::runtime_error("Can only be used in global or player scripts!");
+            context.mLuaManager->addAction(
+                [q] {
+                    MWBase::Environment::get().getJournal()->failQuest(
+                        q.mQuestId, MWDialogue::QuestTransitionSource::Lua);
+                },
+                "failQuestAction");
+        };
+        quest["abandon"] = [context](const Quest& q) {
+            if (!q.mMutable)
+                throw std::runtime_error("Can only be used in global or player scripts!");
+            context.mLuaManager->addAction(
+                [q] {
+                    MWBase::Environment::get().getJournal()->abandonQuest(
+                        q.mQuestId, MWDialogue::QuestTransitionSource::Lua);
+                },
+                "abandonQuestAction");
+        };
+        quest["reaccept"] = [context](const Quest& q, sol::optional<int> stage) {
+            if (!q.mMutable)
+                throw std::runtime_error("Can only be used in global or player scripts!");
+            context.mLuaManager->addAction(
+                [q, stage = stage.value_or(-1)] {
+                    MWBase::Environment::get().getJournal()->reacceptQuest(
+                        q.mQuestId, stage, MWDialogue::QuestTransitionSource::Lua);
+                },
+                "reacceptQuestAction");
+        };
         quest["addJournalEntry"] = [context](const Quest& q, int stage, sol::optional<GObject> actor) {
             if (!q.mMutable)
                 throw std::runtime_error("Can only be used in global or player scripts!");

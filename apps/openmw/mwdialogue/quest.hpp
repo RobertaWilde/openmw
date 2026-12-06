@@ -1,6 +1,9 @@
 #ifndef GAME_MWDIALOG_QUEST_H
 #define GAME_MWDIALOG_QUEST_H
 
+#include <cstdint>
+
+#include "queststatemachine.hpp"
 #include "topic.hpp"
 
 namespace ESM
@@ -14,7 +17,8 @@ namespace MWDialogue
     class Quest : public Topic
     {
         int mIndex;
-        bool mFinished;
+        QuestStatus mStatus;
+        std::uint64_t mRevision;
 
     public:
         Quest();
@@ -29,17 +33,24 @@ namespace MWDialogue
         int getIndex() const;
 
         void setIndex(int index);
-        ///< Calling this function with a non-existent index will throw an exception.
+        ///< Validated by the journal when this quest belongs to it.
+
+        QuestStatus getStatus() const;
+        std::uint64_t getRevision() const;
 
         bool isFinished() const;
         void setFinished(bool finished);
 
         bool addEntry(const JournalEntry& entry) override;
-        ///< Add entry and adjust index accordingly. Returns true if the quest should be restarted.
-        ///
-        /// \note Redundant entries are ignored, but the index is still adjusted.
+        ///< Add an entry. Returns true if the quest should be restarted.
 
         void write(ESM::QuestState& state) const;
+
+    private:
+        friend class Journal;
+
+        void applyState(int index, QuestStatus status, std::uint64_t revision);
+        ///< Low-level commit used by the journal after transition validation.
     };
 }
 
