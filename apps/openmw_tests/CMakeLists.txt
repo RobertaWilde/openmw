@@ -14,6 +14,8 @@ file(GLOB UNITTEST_SRC_FILES
     mwworld/testweather.cpp
     mwworld/testpositioncellgrid.cpp
 
+    instance/testinstancereaper.cpp
+
     mwdialogue/testkeywordsearch.cpp
 
     mwgui/tooltips.cpp

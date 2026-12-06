@@ -2,6 +2,16 @@
 ------
 
 
+    Added `components/instance`, a lifecycle manager for game instances (dungeon/cell
+    copies) with an instance-reference-last-active-persistent-flag ledger table.
+    Instances are reclaimed only when no occupants, no live timers and no persistent
+    state (for example items of offline players) remain and no external reference
+    (such as a global script) holds them. Every sweep runs consistency checks before
+    and after reclamation; the table scan of 10 000 instances is budgeted at 50 ms,
+    and the boundary cases (offline-player items, global-script references, empty
+    instances and reclaim/entry concurrency) are covered by `openmw-tests`.
+
+
 0.52.0
 ------
 

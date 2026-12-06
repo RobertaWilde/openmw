@@ -311,6 +311,10 @@ add_component_dir (misc
     rng strongtypedef thread timeconvert timer tuplehelpers tuplemeta utf8stream weakcache windows
     )
 
+add_component_dir (instance
+    instance_types instance_table instance_signals instance_consistency instance_reaper
+    )
+
 add_component_dir (misc/strings
     algorithm conversion format lower
     )
