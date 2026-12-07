@@ -15,6 +15,7 @@ namespace MWWorld
 
 namespace MWMechanics
 {
+    struct DamageMitigationResult;
 
     bool applyOnStrikeEnchantment(const MWWorld::Ptr& attacker, const MWWorld::Ptr& victim, const MWWorld::Ptr& object,
         const osg::Vec3f& hitPosition, const bool fromProjectile = false);
@@ -26,8 +27,10 @@ namespace MWMechanics
     /// @return does normal weapon resistance and weakness apply to the weapon?
     bool isNormalWeapon(const MWWorld::Ptr& weapon);
 
-    void resistNormalWeapon(
-        const MWWorld::Ptr& actor, const MWWorld::Ptr& attacker, const MWWorld::Ptr& weapon, float& damage);
+    /// Applies normal weapon resistance using the shared mitigation chain.
+    /// @param mitigation Optional output containing the complete explainable record.
+    void resistNormalWeapon(const MWWorld::Ptr& actor, const MWWorld::Ptr& attacker, const MWWorld::Ptr& weapon,
+        float& damage, DamageMitigationResult* mitigation = nullptr);
 
     void applyWerewolfDamageMult(const MWWorld::Ptr& actor, const MWWorld::Ptr& weapon, float& damage);
 

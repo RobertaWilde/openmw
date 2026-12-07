@@ -11,6 +11,7 @@
 #include "../mwworld/esmstore.hpp"
 
 #include "creaturestats.hpp"
+#include "damagemitigation.hpp"
 #include "spellutil.hpp"
 
 namespace MWMechanics
@@ -23,7 +24,7 @@ namespace MWMechanics
             return 1;
 
         float resistance = getEffectResistance(effectId, actor, caster, spell, effects);
-        return 1 - resistance / 100.f;
+        return calculateResistanceMultiplier(resistance);
     }
 
     float getEffectResistance(ESM::RefId effectId, const MWWorld::Ptr& actor, const MWWorld::Ptr& caster,

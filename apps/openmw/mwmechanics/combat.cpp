@@ -26,6 +26,7 @@
 #include "../mwworld/inventorystore.hpp"
 
 #include "actorutil.hpp"
+#include "damagemitigation.hpp"
 #include "difficultyscaling.hpp"
 #include "movement.hpp"
 #include "npcstats.hpp"
@@ -190,8 +191,8 @@ namespace MWMechanics
         return !isSilver && !isMagical && (!isEnchanted || !Settings::game().mEnchantedWeaponsAreMagical);
     }
 
-    void resistNormalWeapon(
-        const MWWorld::Ptr& actor, const MWWorld::Ptr& attacker, const MWWorld::Ptr& weapon, float& damage)
+    void resistNormalWeapon(const MWWorld::Ptr& actor, const MWWorld::Ptr& attacker, const MWWorld::Ptr& weapon,
+        float& damage, DamageMitigationResult* mitigation)
     {
         if (weapon.isEmpty() || !isNormalWeapon(weapon))
             return;
@@ -200,7 +201,11 @@ namespace MWMechanics
         const float resistance = effects.getOrDefault(ESM::MagicEffect::ResistNormalWeapons).getMagnitude() / 100.f;
         const float weakness = effects.getOrDefault(ESM::MagicEffect::WeaknessToNormalWeapons).getMagnitude() / 100.f;
 
-        damage *= 1.f - std::min(1.f, resistance - weakness);
+        DamageMitigationResult result
+            = calculateDamageMitigation(damage, 0.f, 0.f, (resistance - weakness) * 100.f);
+        damage = result.finalDamage;
+        if (mitigation != nullptr)
+            *mitigation = result;
 
         if (resistance - weakness >= 1.f && attacker == getPlayer())
             MWBase::Environment::get().getWindowManager()->messageBox("#{sMagicTargetResistsWeapons}");
@@ -399,7 +404,7 @@ namespace MWMechanics
                                                           ->get<ESM::GameSetting>()
                                                           .find("fElementalShieldMult")
                                                           ->mValue.getFloat();
-            x = fElementalShieldMult * magnitude * (1.f - 0.01f * x);
+            x = fElementalShieldMult * magnitude * calculateResistanceMultiplier(x);
 
             // Note swapped victim and attacker, since the attacker takes the damage here.
             x = scaleDamage(x, victim, attacker);
