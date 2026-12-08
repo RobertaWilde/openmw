@@ -33,6 +33,13 @@ namespace MWMechanics
     /// Get the resistance attribute against an effect for a given actor. This will add together
     /// ResistX and Weakness to X effects relevant against the given effect.
     float getEffectResistanceAttribute(ESM::RefId effectId, const MagicEffects* actorEffects);
+
+    /// Get the damage multiplier for an effect with magnitude from the actor's currently active
+    /// resistance and weakness attributes. This is evaluated when the damage is settled rather than
+    /// when the effect is applied, so the result does not depend on the order in which resistance
+    /// sources and the effect were applied.
+    /// @return effect multiplier in the [0, 2] range (100% net resistance to 100% net weakness)
+    float getSettlementMultiplier(ESM::RefId effectId, const MagicEffects* actorEffects);
 }
 
 #endif

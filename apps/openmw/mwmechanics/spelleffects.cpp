@@ -369,23 +369,34 @@ namespace
         // Apply resistances
         if (!(effect.mFlags & ESM::ActiveEffect::Flag_Ignore_Resistances))
         {
-            const ESM::Spell* spell
-                = spellParams.hasFlag(ESM::ActiveSpells::Flag_Temporary) ? spellParams.getSpell() : nullptr;
-            float magnitudeMult
-                = MWMechanics::getEffectMultiplier(effect.mEffectId, target, caster, spell, &magnitudes);
-            if (magnitudeMult == 0)
+            if (magicEffect->mData.mFlags & ESM::MagicEffect::NoMagnitude)
+            {
+                // Effects without magnitude are saved against once, when they are applied
+                const ESM::Spell* spell
+                    = spellParams.hasFlag(ESM::ActiveSpells::Flag_Temporary) ? spellParams.getSpell() : nullptr;
+                float magnitudeMult
+                    = MWMechanics::getEffectMultiplier(effect.mEffectId, target, caster, spell, &magnitudes);
+                if (magnitudeMult == 0)
+                {
+                    // Fully resisted, show message
+                    if (target == MWMechanics::getPlayer())
+                        MWBase::Environment::get().getWindowManager()->messageBox("#{sMagicPCResisted}");
+                    else if (caster == MWMechanics::getPlayer())
+                        MWBase::Environment::get().getWindowManager()->messageBox("#{sMagicTargetResisted}");
+                    return MWMechanics::MagicApplicationResult::Type::REMOVED;
+                }
+            }
+            // Effects with magnitude are resisted when the damage is settled instead (see applyMagicEffect),
+            // so the resulting damage does not depend on the order in which resistances and this effect
+            // were applied. The effect is kept active even while fully resisted so that it can reapply
+            // its damage if the resistance wears off before the effect expires.
+            else if (MWMechanics::getSettlementMultiplier(effect.mEffectId, &magnitudes) == 0.f)
             {
                 // Fully resisted, show message
                 if (target == MWMechanics::getPlayer())
                     MWBase::Environment::get().getWindowManager()->messageBox("#{sMagicPCResisted}");
                 else if (caster == MWMechanics::getPlayer())
                     MWBase::Environment::get().getWindowManager()->messageBox("#{sMagicTargetResisted}");
-                return MWMechanics::MagicApplicationResult::Type::REMOVED;
-            }
-            else if (!(magicEffect->mData.mFlags & ESM::MagicEffect::NoMagnitude))
-            {
-                effect.mMinMagnitude *= magnitudeMult;
-                effect.mMaxMagnitude *= magnitudeMult;
             }
         }
         return MWMechanics::MagicApplicationResult::Type::APPLIED;
@@ -1377,15 +1388,27 @@ namespace MWMechanics
                     return { MagicApplicationResult::Type::APPLIED, receivedMagicDamage, affectedHealth };
                 }
             }
+            // Resistances are evaluated when the damage is settled so that the result does not depend
+            // on the order in which resistance sources and this effect were applied
+            float resistanceMult = 1.f;
+            if (!(magicEffect->mData.mFlags & ESM::MagicEffect::Flags::NoMagnitude)
+                && !(effect.mFlags & ESM::ActiveEffect::Flag_Ignore_Resistances)
+                && !spellParams.hasFlag(ESM::ActiveSpells::Flag_AffectsBaseValues))
+            {
+                resistanceMult = MWMechanics::getSettlementMultiplier(effect.mEffectId, &magnitudes);
+                effect.mMagnitude *= resistanceMult;
+            }
             if (effect.mEffectId == ESM::MagicEffect::Corprus)
             {
                 spellParams.worsen();
                 applied |= ESM::ActiveEffect::Flag_Applied;
             }
-            else
+            else if ((magicEffect->mData.mFlags & ESM::MagicEffect::Flags::NoMagnitude)
+                || effect.mMagnitude != 0.f)
                 applied |= applyActorMagicEffect(
                     target, caster, spellParams, effect, receivedMagicDamage, affectedHealth, recalculateMagicka);
-            effect.mMagnitude = magnitude;
+            // Fully resisted ticks apply nothing, but the effect stays active while its resistance holds
+            effect.mMagnitude = magnitude * resistanceMult;
             magnitudes.add(EffectKey(effect.mEffectId, effect.getSkillOrAttribute()),
                 EffectParam(effect.mMagnitude - oldMagnitude));
         }

@@ -1,6 +1,9 @@
 0.53.0
 ------
 
+    Resistance to magic effects with magnitude is now evaluated when the damage is settled instead of when the
+    effect is applied, so the resulting damage no longer depends on the order in which resistance sources
+    (equipment, potions, spells) and the damaging effect were applied
 
 0.52.0
 ------

@@ -1,5 +1,7 @@
 #include "spellresistance.hpp"
 
+#include <algorithm>
+
 #include <components/misc/rng.hpp>
 
 #include <components/esm3/loadmgef.hpp>
@@ -92,5 +94,17 @@ namespace MWMechanics
             resistance += actorEffects->getOrDefault(ESM::MagicEffect::FrostShield).getMagnitude();
 
         return resistance;
+    }
+
+    float getSettlementMultiplier(ESM::RefId effectId, const MagicEffects* actorEffects)
+    {
+        // Effects with no resistance attribute belonging to them can not be resisted
+        if (ESM::MagicEffect::getResistanceEffect(effectId).empty())
+            return 1.f;
+
+        // Clamp the net resistance so stacking any number of resistance or weakness sources
+        // can neither produce a negative multiplier nor amplify damage beyond 100% weakness
+        const float resistance = std::clamp(getEffectResistanceAttribute(effectId, actorEffects), -100.f, 100.f);
+        return 1.f - resistance / 100.f;
     }
 }
