@@ -266,6 +266,9 @@ namespace MWBase
         virtual MWWorld::Ptr getFocusObject() = 0;
         ///< Return pointer to the object the player is looking at, if it is within activation range
 
+        virtual MWWorld::Ptr getLockedTarget() = 0;
+        ///< Return the validated target shared by camera queries and spell targeting
+
         virtual float getDistanceToFocusObject() = 0;
 
         virtual const MWPhysics::RayCastingResult& getFocusRay() const = 0;

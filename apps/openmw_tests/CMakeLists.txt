@@ -14,6 +14,8 @@ file(GLOB UNITTEST_SRC_FILES
     mwworld/testweather.cpp
     mwworld/testpositioncellgrid.cpp
 
+    mwmechanics/testtargetlock.cpp
+
     mwdialogue/testkeywordsearch.cpp
 
     mwgui/tooltips.cpp

@@ -12,6 +12,8 @@
 #include "../mwrender/camera.hpp"
 #include "../mwrender/renderingmanager.hpp"
 
+#include "object.hpp"
+
 namespace MWLua
 {
     using CameraMode = MWRender::Camera::Mode;
@@ -146,6 +148,12 @@ namespace MWLua
         };
 
         api["getFocusRay"] = []() { return MWBase::Environment::get().getWorld()->getFocusRay(); };
+        api["getLockedTarget"] = []() -> sol::optional<LObject> {
+            const MWWorld::Ptr target = MWBase::Environment::get().getWorld()->getLockedTarget();
+            if (target.isEmpty())
+                return sol::nullopt;
+            return LObject(getId(target));
+        };
 
         return LuaUtil::makeReadOnly(api);
     }

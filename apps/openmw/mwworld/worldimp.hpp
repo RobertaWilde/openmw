@@ -13,6 +13,7 @@
 #include <components/vfs/pathutil.hpp>
 
 #include "../mwbase/world.hpp"
+#include "../mwmechanics/targetlock.hpp"
 #include "../mwphysics/raycasting.hpp"
 
 #include "contentloader.hpp"
@@ -126,6 +127,7 @@ namespace MWWorld
 
         float mDistanceToFocusObject;
         MWPhysics::RayCastingResult mFocusRay;
+        MWMechanics::TargetLock mTargetLock;
 
         bool mTeleportEnabled;
         bool mLevitationEnabled;
@@ -157,6 +159,10 @@ namespace MWWorld
         void preloadSpells();
 
         MWWorld::Ptr getFocusObject(float maxDistance, bool ignorePlayer = true);
+
+        void updateTargetLock(const Ptr& focusObject);
+
+        bool isTargetLockValid(const ESM::RefNum& refNum) const;
 
         void PCDropped(const Ptr& item);
 
@@ -353,6 +359,9 @@ namespace MWWorld
 
         MWWorld::Ptr getFocusObject() override;
         ///< Return pointer to the object the player is looking at, if it is within activation range
+
+        MWWorld::Ptr getLockedTarget() override;
+        ///< Return the validated target shared by camera queries and spell targeting
 
         float getDistanceToFocusObject() override;
 

@@ -934,14 +934,21 @@ namespace MWWorld
     MWWorld::Ptr World::getFocusObject()
     {
         if (MWBase::Environment::get().getStateManager()->getState() == MWBase::StateManager::State_NoGame)
+        {
+            mTargetLock.reset();
             return {};
+        }
 
         float maxDistance;
         const bool inGui = MWBase::Environment::get().getWindowManager()->isGuiMode();
         if (inGui)
         {
             if (MWBase::Environment::get().getWindowManager()->isConsoleMode())
-                return getFocusObject(getMaxActivationDistance() * 50, false);
+            {
+                const MWWorld::Ptr focusObject = getFocusObject(getMaxActivationDistance() * 50, false);
+                updateTargetLock(focusObject);
+                return focusObject;
+            }
             static const int iMaxInfoDist = mStore.get<ESM::GameSetting>().find("iMaxInfoDist")->mValue.getInteger();
             maxDistance = static_cast<float>(iMaxInfoDist);
         }
@@ -960,9 +967,57 @@ namespace MWWorld
             && !focusObject.getClass().allowTelekinesis(focusObject) && !inGui)
         {
             mFocusRay.mHitObject = MWWorld::Ptr();
+            updateTargetLock({});
             return {};
         }
+        updateTargetLock(focusObject);
         return focusObject;
+    }
+
+    void World::updateTargetLock(const Ptr& focusObject)
+    {
+        std::optional<ESM::RefNum> selected;
+        if (!focusObject.isEmpty())
+        {
+            const ESM::RefNum refNum = focusObject.getCellRef().getRefNum();
+            if (refNum.isSet())
+                selected = refNum;
+        }
+
+        mTargetLock.update(
+            selected, [this](const ESM::RefNum& refNum) { return isTargetLockValid(refNum); });
+    }
+
+    bool World::isTargetLockValid(const ESM::RefNum& refNum) const
+    {
+        if (!refNum.isSet())
+            return false;
+
+        const MWWorld::Ptr target = mWorldModel.getPtr(refNum);
+        if (target.isEmpty() || target.mRef->isDeleted() || !target.getRefData().isEnabled())
+            return false;
+
+        const MWWorld::CellRef& cellRef = target.getCellRef();
+        if (!cellRef.hasContentFile() && cellRef.getCount() <= 0)
+            return false;
+
+        return !target.getClass().isActor() || !target.getClass().getCreatureStats(target).isDead();
+    }
+
+    MWWorld::Ptr World::getLockedTarget()
+    {
+        if (!mTargetLock.get())
+            return {};
+
+        const ESM::RefNum refNum = *mTargetLock.get();
+        if (!isTargetLockValid(refNum))
+        {
+            mTargetLock.update(
+                std::nullopt, [this](const ESM::RefNum& id) { return isTargetLockValid(id); });
+            return {};
+        }
+
+        return mWorldModel.getPtr(refNum);
     }
 
     float World::getDistanceToFocusObject()
@@ -2933,7 +2988,13 @@ namespace MWWorld
         else
         {
             if (casterIsPlayer)
-                target = getFocusObject();
+            {
+                // Refresh the lock from the current focus ray, then use the validated
+                // lock snapshot. This keeps spell targeting and the camera on the same
+                // target and prevents a dead target from being reused.
+                getFocusObject();
+                target = getLockedTarget();
+            }
 
             if (target.isEmpty() || !target.getClass().hasToolTip(target))
             {
