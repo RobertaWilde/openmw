@@ -174,7 +174,21 @@ namespace MWMechanics
         if (index < 0 || index > 2)
             throw std::runtime_error("dynamic stat index is out of range");
 
-        mDynamic[index] = value;
+        DynamicStat<float> settledValue = value;
+        if (index == 0)
+        {
+            const float previousHealth = mDynamic[0].getCurrent();
+            const float candidateHealth = settledValue.getCurrent();
+            if (candidateHealth < previousHealth)
+            {
+                const RespawnProtection::HealthSettlement settlement
+                    = mRespawnProtection.settleHealthLoss(previousHealth - candidateHealth);
+                if (settlement.observableLoss == 0.0f)
+                    settledValue = mDynamic[0];
+            }
+        }
+
+        mDynamic[index] = settledValue;
 
         if (index == 0 && mDynamic[index].getCurrent() < 1)
         {
@@ -266,7 +280,18 @@ namespace MWMechanics
             mDynamic[0].setCurrent(mDynamic[0].getBase());
             mDead = false;
             mDeathAnimationFinished = false;
+            mRespawnProtection.arm(RespawnProtection::DefaultDurationSeconds);
         }
+    }
+
+    const RespawnProtection& CreatureStats::getRespawnProtection() const
+    {
+        return mRespawnProtection;
+    }
+
+    RespawnProtection& CreatureStats::getRespawnProtection()
+    {
+        return mRespawnProtection;
     }
 
     bool CreatureStats::hasCommonDisease() const
@@ -656,6 +681,8 @@ namespace MWMechanics
 
     void CreatureStats::updateAwareness(float duration)
     {
+        mRespawnProtection.advance(duration);
+
         mAwarenessTimer += duration;
         // Only reroll for awareness every 5 seconds
         if (mAwarenessTimer >= 5.f)

@@ -708,15 +708,25 @@ namespace MWMechanics
                         targetStat = Stats::Magicka;
                     else if (effect.mEffectId == ESM::MagicEffect::DamageFatigue)
                         targetStat = Stats::Fatigue;
-                    // Damage "Dynamic" abilities reduce the base value
-                    if (spellParams.hasFlag(ESM::ActiveSpells::Flag_AffectsBaseValues))
-                        modDynamicStat(target, targetStat, -effect.mMagnitude);
-                    else
+
+                    float damageMagnitude = effect.mMagnitude;
+                    if (targetStat == Stats::Health)
+                        damageMagnitude = target.getClass().getCreatureStats(target)
+                                              .getRespawnProtection()
+                                              .filterHealthLoss(damageMagnitude);
+
+                    if (damageMagnitude > 0.0f)
                     {
-                        adjustDynamicStat(target, targetStat, -effect.mMagnitude,
-                            targetStat == Stats::Fatigue && Settings::game().mUncappedDamageFatigue);
-                        if (targetStat == Stats::Health)
-                            receivedMagicDamage = affectedHealth = true;
+                        // Damage "Dynamic" abilities reduce the base value
+                        if (spellParams.hasFlag(ESM::ActiveSpells::Flag_AffectsBaseValues))
+                            modDynamicStat(target, targetStat, -damageMagnitude);
+                        else
+                        {
+                            adjustDynamicStat(target, targetStat, -damageMagnitude,
+                                targetStat == Stats::Fatigue && Settings::game().mUncappedDamageFatigue);
+                            if (targetStat == Stats::Health)
+                                receivedMagicDamage = affectedHealth = true;
+                        }
                     }
                 }
             }

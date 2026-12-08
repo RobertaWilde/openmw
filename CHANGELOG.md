@@ -1,6 +1,7 @@
 0.53.0
 ------
 
+    Feature: Resurrecting an actor starts a three-second health-damage protection window. Health loss from ongoing damage and other settlement paths is suppressed during the window, and blocked damage is not replayed when protection ends.
 
 0.52.0
 ------

@@ -11,6 +11,7 @@
 #include "aisetting.hpp"
 #include "drawstate.hpp"
 #include "magiceffects.hpp"
+#include "respawnprotection.hpp"
 #include "spells.hpp"
 #include "stat.hpp"
 
@@ -86,6 +87,7 @@ namespace MWMechanics
 
         float mAwarenessTimer = 0.f;
         int mAwarenessRoll = -1;
+        RespawnProtection mRespawnProtection;
 
     protected:
         std::string mAttackType;
@@ -189,6 +191,9 @@ namespace MWMechanics
         void notifyMurder();
 
         void resurrect();
+
+        const RespawnProtection& getRespawnProtection() const;
+        RespawnProtection& getRespawnProtection();
 
         bool hasCommonDisease() const;
 

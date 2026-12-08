@@ -1,0 +1,24 @@
+{
+  "uid": "73026",
+  "harness": "Codex CLI",
+  "snapshotUrl": "https://github.com/RobertaWilde/Bento4/commit/f88bc5fcbb7e6fe04392f30a49906c78f458adaf",
+  "harnessVersion": "codex-cli 0.167.2",
+  "operatingSystem": "Ubuntu 26.04.1 LTS",
+  "operatingSystemCell": [
+    "MacOS/Linux"
+  ],
+  "outputDirectory": "/home/dev/feedback/uid73026",
+  "wslDistro": "Ubuntu-26.04",
+  "B": {
+    "success": true,
+    "side": "B",
+    "distro": "Ubuntu-26.04",
+    "sessionId": "01a2530c-3b4c-7ba0-bf13-e19cbf851088",
+    "turnId": "01a2530c-3b5c-7442-9ea6-37c3cb64bab6",
+    "commitSha": "cda1c3de7180f5cb6ab5784a2b1f31da68ea45f3",
+    "commitUrl": "https://github.com/RobertaWilde/Bento4/commit/cda1c3de7180f5cb6ab5784a2b1f31da68ea45f3",
+    "remoteBranch": "73026-B",
+    "tracePath": "/home/dev/feedback/uid73026/artifacts/trace.jsonl",
+    "attempts": 1
+  }
+}

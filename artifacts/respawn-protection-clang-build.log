@@ -1,0 +1,9 @@
+In file included from apps/openmw_tests/mwmechanics/testrespawnprotection.cpp:7:
+In file included from /home/dev/local/include/gtest/gtest.h:64:
+In file included from /home/dev/local/include/gtest/gtest-death-test.h:43:
+In file included from /home/dev/local/include/gtest/internal/gtest-death-test-internal.h:47:
+In file included from /home/dev/local/include/gtest/gtest-matchers.h:49:
+/home/dev/local/include/gtest/gtest-printers.h:524:35: warning: implicit conversion from 'char8_t' to 'char32_t' may change the meaning of the represented code unit [-Wcharacter-conversion]
+  524 |   PrintTo(ImplicitCast_<char32_t>(c), os);
+      |           ~~~~~~~~~~~~~           ^
+1 warning generated.
