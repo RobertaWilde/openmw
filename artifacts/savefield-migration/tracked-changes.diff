@@ -1,0 +1,138 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index db311b16f9..d46a148244 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ 0.53.0
+ ------
+ 
++    Save games: migrate legacy stat sub-records through a bounded streaming reader with field-path errors and exact integer-to-float conversion
+ 
+ 0.52.0
+ ------
+diff --git a/apps/components_tests/CMakeLists.txt b/apps/components_tests/CMakeLists.txt
+index 27c4334fc1..3a85c0982e 100644
+--- a/apps/components_tests/CMakeLists.txt
++++ b/apps/components_tests/CMakeLists.txt
+@@ -84,6 +84,7 @@ file(GLOB UNITTEST_SRC_FILES
+     esm3/testesmwriter.cpp
+     esm3/testinfoorder.cpp
+     esm3/testcstringids.cpp
++    esm3/testsavefieldmigration.cpp
+ 
+     nifosg/testcontroller.cpp
+     nifosg/testnifloader.cpp
+diff --git a/components/CMakeLists.txt b/components/CMakeLists.txt
+index 7b98f61794..24fa3b22b5 100644
+--- a/components/CMakeLists.txt
++++ b/components/CMakeLists.txt
+@@ -195,7 +195,7 @@ add_component_dir (esm3
+     loadnpc loadpgrd loadrace loadregn loadscpt loadskil loadsndg loadsoun loadspel loadsscr loadstat
+     loadweap aipackage effectlist spelllist variant variantimp loadtes3 cellref filter
+     savedgame journalentry queststate locals globalscript player objectstate cellid cellstate globalmap
+-    inventorystate containerstate npcstate creaturestate dialoguestate statstate npcstats creaturestats
++    inventorystate containerstate npcstate creaturestate dialoguestate statstate savefieldmigration npcstats creaturestats
+     weatherstate quickkeys fogstate spellstate activespells creaturelevliststate doorstate projectilestate debugprofile
+     aisequence magiceffects custommarkerstate stolenitems transport animationstate controlsstate mappings readerscache
+     infoorder timestamp formatversion landrecorddata selectiongroup dialoguecondition
+diff --git a/components/esm3/creaturestats.cpp b/components/esm3/creaturestats.cpp
+index bfb0e67e40..25f2edbf8c 100644
+--- a/components/esm3/creaturestats.cpp
++++ b/components/esm3/creaturestats.cpp
+@@ -1,6 +1,7 @@
+ #include "creaturestats.hpp"
+ #include "esmreader.hpp"
+ #include "esmwriter.hpp"
++#include "savefieldmigration.hpp"
+ 
+ #include <components/esm3/loadmgef.hpp>
+ 
+@@ -13,11 +14,13 @@ namespace ESM
+     {
+         if (esm.getFormatVersion() <= MaxFixedStatsFormatVersion)
+         {
+-            const bool intFallback = esm.getFormatVersion() <= MaxIntFallbackFormatVersion;
++            SaveFieldMigration migration;
+             for (int i = 0; i < ESM::Attribute::Length; ++i)
+             {
+-                StatState<float> stat;
+-                stat.load(esm, intFallback);
++                StatState<float> stat = migration.migrateLegacyStat(
++                    esm, esm.getFormatVersion(),
++                    SaveFieldPath{"ACTOR", "creature-stats.attributes",
++                                  "attribute[" + std::to_string(i) + "]"});
+                 mAttributes.emplace(ESM::Attribute::indexToRefId(i), std::move(stat));
+             }
+         }
+diff --git a/components/esm3/npcstats.cpp b/components/esm3/npcstats.cpp
+index 69c0e9ed53..2910bae956 100644
+--- a/components/esm3/npcstats.cpp
++++ b/components/esm3/npcstats.cpp
+@@ -2,6 +2,7 @@
+ 
+ #include "esmreader.hpp"
+ #include "esmwriter.hpp"
++#include "savefieldmigration.hpp"
+ 
+ namespace ESM
+ {
+@@ -42,9 +43,13 @@ namespace ESM
+ 
+         if (esm.getFormatVersion() <= MaxFixedStatsFormatVersion)
+         {
+-            const bool intFallback = esm.getFormatVersion() <= MaxIntFallbackFormatVersion;
++            SaveFieldMigration migration;
+             for (int i = 0; i < ESM::Skill::Length; ++i)
+-                mSkills[ESM::Skill::indexToRefId(i)].load(esm, intFallback);
++            {
++                mSkills[ESM::Skill::indexToRefId(i)] = migration.migrateLegacyStat(
++                    esm, esm.getFormatVersion(),
++                    SaveFieldPath{"ACTOR", "npc-stats.skills", "skill[" + std::to_string(i) + "]"});
++            }
+         }
+         else
+         {
+diff --git a/components/esm3/player.cpp b/components/esm3/player.cpp
+index 58f17e99c1..0cbabb2ec9 100644
+--- a/components/esm3/player.cpp
++++ b/components/esm3/player.cpp
+@@ -2,6 +2,7 @@
+ 
+ #include "esmreader.hpp"
+ #include "esmwriter.hpp"
++#include "savefieldmigration.hpp"
+ 
+ namespace ESM
+ {
+@@ -40,15 +41,16 @@ namespace ESM
+ 
+         if (esm.getFormatVersion() <= MaxOldSkillsAndAttributesFormatVersion)
+         {
+-            const bool intFallback = esm.getFormatVersion() <= MaxIntFallbackFormatVersion;
+             const bool clearModified
+                 = esm.getFormatVersion() <= MaxClearModifiersFormatVersion && !mObject.mNpcStats.mIsWerewolf;
++            SaveFieldMigration migration;
+             if (esm.hasMoreSubs())
+             {
+                 for (int i = 0; i < ESM::Attribute::Length; ++i)
+                 {
+-                    StatState<float> attribute;
+-                    attribute.load(esm, intFallback);
++                    StatState<float> attribute = migration.migrateLegacyStat(
++                        esm, esm.getFormatVersion(),
++                        SaveFieldPath{"PLAY", "player.attributes", "attribute[" + std::to_string(i) + "]"});
+                     if (clearModified)
+                         attribute.mMod = 0.f;
+                     const ESM::RefId id = ESM::Attribute::indexToRefId(i);
+@@ -58,8 +60,9 @@ namespace ESM
+                 }
+                 for (int i = 0; i < ESM::Skill::Length; ++i)
+                 {
+-                    StatState<float> skill;
+-                    skill.load(esm, intFallback);
++                    StatState<float> skill = migration.migrateLegacyStat(
++                        esm, esm.getFormatVersion(),
++                        SaveFieldPath{"PLAY", "player.skills", "skill[" + std::to_string(i) + "]"});
+                     if (clearModified)
+                         skill.mMod = 0.f;
+                     const ESM::RefId id = ESM::Skill::indexToRefId(i);

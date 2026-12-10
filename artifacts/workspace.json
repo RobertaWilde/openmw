@@ -1,0 +1,17 @@
+{
+  "root": "/home/dev/feedback/uid80364",
+  "B": "/home/dev/feedback/uid80364",
+  "sha": "965d64d252cb6d2e8122d65968c4a5c5ec8ad17b",
+  "wslDistro": "Ubuntu-26.04",
+  "source": {
+    "owner": "OpenMW",
+    "repo": "openmw",
+    "sha": "965d64d252cb6d2e8122d65968c4a5c5ec8ad17b"
+  },
+  "fork": {
+    "owner": "RobertaWilde",
+    "repo": "openmw",
+    "cloneUrl": "https://github.com/RobertaWilde/openmw.git"
+  },
+  "at": "2026-12-10T20:57:42.680Z"
+}

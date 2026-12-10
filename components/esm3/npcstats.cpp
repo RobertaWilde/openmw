@@ -2,6 +2,7 @@
 
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
+#include "savefieldmigration.hpp"
 
 namespace ESM
 {
@@ -42,9 +43,13 @@ namespace ESM
 
         if (esm.getFormatVersion() <= MaxFixedStatsFormatVersion)
         {
-            const bool intFallback = esm.getFormatVersion() <= MaxIntFallbackFormatVersion;
+            SaveFieldMigration migration;
             for (int i = 0; i < ESM::Skill::Length; ++i)
-                mSkills[ESM::Skill::indexToRefId(i)].load(esm, intFallback);
+            {
+                mSkills[ESM::Skill::indexToRefId(i)] = migration.migrateLegacyStat(
+                    esm, esm.getFormatVersion(),
+                    SaveFieldPath{"ACTOR", "npc-stats.skills", "skill[" + std::to_string(i) + "]"});
+            }
         }
         else
         {

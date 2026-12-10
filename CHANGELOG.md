@@ -1,6 +1,7 @@
 0.53.0
 ------
 
+    Save games: migrate legacy stat sub-records through a bounded streaming reader with field-path errors and exact integer-to-float conversion
 
 0.52.0
 ------

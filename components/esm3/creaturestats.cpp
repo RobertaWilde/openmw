@@ -1,6 +1,7 @@
 #include "creaturestats.hpp"
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
+#include "savefieldmigration.hpp"
 
 #include <components/esm3/loadmgef.hpp>
 
@@ -13,11 +14,13 @@ namespace ESM
     {
         if (esm.getFormatVersion() <= MaxFixedStatsFormatVersion)
         {
-            const bool intFallback = esm.getFormatVersion() <= MaxIntFallbackFormatVersion;
+            SaveFieldMigration migration;
             for (int i = 0; i < ESM::Attribute::Length; ++i)
             {
-                StatState<float> stat;
-                stat.load(esm, intFallback);
+                StatState<float> stat = migration.migrateLegacyStat(
+                    esm, esm.getFormatVersion(),
+                    SaveFieldPath{"ACTOR", "creature-stats.attributes",
+                                  "attribute[" + std::to_string(i) + "]"});
                 mAttributes.emplace(ESM::Attribute::indexToRefId(i), std::move(stat));
             }
         }

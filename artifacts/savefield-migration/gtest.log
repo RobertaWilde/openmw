@@ -1,0 +1,39 @@
+Running main() from /home/dev/local/src/googletest/googletest/src/gtest_main.cc
+[==========] Running 13 tests from 2 test suites.
+[----------] Global test environment set-up.
+[----------] 12 tests from SaveFieldMigrationTest
+[ RUN      ] SaveFieldMigrationTest.ReadsFloatLegacyStatWithoutChangingValues
+[       OK ] SaveFieldMigrationTest.ReadsFloatLegacyStatWithoutChangingValues (0 ms)
+[ RUN      ] SaveFieldMigrationTest.ReadsIntegerFallbackStatWithExactSemantics
+[       OK ] SaveFieldMigrationTest.ReadsIntegerFallbackStatWithExactSemantics (0 ms)
+[ RUN      ] SaveFieldMigrationTest.MissingRequiredBaseFieldLocatesPathAndActualTag
+[       OK ] SaveFieldMigrationTest.MissingRequiredBaseFieldLocatesPathAndActualTag (0 ms)
+[ RUN      ] SaveFieldMigrationTest.EmptyRecordReportsMissingBaseField
+[       OK ] SaveFieldMigrationTest.EmptyRecordReportsMissingBaseField (0 ms)
+[ RUN      ] SaveFieldMigrationTest.AbsentOptionalFieldsStayDefault
+[       OK ] SaveFieldMigrationTest.AbsentOptionalFieldsStayDefault (0 ms)
+[ RUN      ] SaveFieldMigrationTest.OversizedFieldIsRejectedBeforeBuffering
+[       OK ] SaveFieldMigrationTest.OversizedFieldIsRejectedBeforeBuffering (0 ms)
+[ RUN      ] SaveFieldMigrationTest.FieldAtCapIsAcceptedAndAccounted
+[       OK ] SaveFieldMigrationTest.FieldAtCapIsAcceptedAndAccounted (0 ms)
+[ RUN      ] SaveFieldMigrationTest.BatchStreamsBlocksWithBoundedMemory
+[       OK ] SaveFieldMigrationTest.BatchStreamsBlocksWithBoundedMemory (0 ms)
+[ RUN      ] SaveFieldMigrationTest.BatchReportsIndexedPathOfFailingBlock
+[       OK ] SaveFieldMigrationTest.BatchReportsIndexedPathOfFailingBlock (0 ms)
+[ RUN      ] SaveFieldMigrationTest.NonExactIntegerToFloatIsRejected
+[       OK ] SaveFieldMigrationTest.NonExactIntegerToFloatIsRejected (0 ms)
+[ RUN      ] SaveFieldMigrationTest.ExactlyRepresentableIntegerBoundaryIsPreserved
+[       OK ] SaveFieldMigrationTest.ExactlyRepresentableIntegerBoundaryIsPreserved (0 ms)
+[ RUN      ] SaveFieldMigrationTest.WrongSubrecordSizeIsReportedWithPath
+[       OK ] SaveFieldMigrationTest.WrongSubrecordSizeIsReportedWithPath (0 ms)
+[----------] 12 tests from SaveFieldMigrationTest (0 ms total)
+
+[----------] 1 test from SaveFieldPathTest
+[ RUN      ] SaveFieldPathTest.ToStringIncludesEveryLocationPart
+[       OK ] SaveFieldPathTest.ToStringIncludesEveryLocationPart (0 ms)
+[----------] 1 test from SaveFieldPathTest (0 ms total)
+
+[----------] Global test environment tear-down
+[==========] 13 tests from 2 test suites ran. (0 ms total)
+[  PASSED  ] 13 tests.
+VERIFY_OK /tmp/savefield-migration-n5WwSP

@@ -2,6 +2,7 @@
 
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
+#include "savefieldmigration.hpp"
 
 namespace ESM
 {
@@ -40,15 +41,16 @@ namespace ESM
 
         if (esm.getFormatVersion() <= MaxOldSkillsAndAttributesFormatVersion)
         {
-            const bool intFallback = esm.getFormatVersion() <= MaxIntFallbackFormatVersion;
             const bool clearModified
                 = esm.getFormatVersion() <= MaxClearModifiersFormatVersion && !mObject.mNpcStats.mIsWerewolf;
+            SaveFieldMigration migration;
             if (esm.hasMoreSubs())
             {
                 for (int i = 0; i < ESM::Attribute::Length; ++i)
                 {
-                    StatState<float> attribute;
-                    attribute.load(esm, intFallback);
+                    StatState<float> attribute = migration.migrateLegacyStat(
+                        esm, esm.getFormatVersion(),
+                        SaveFieldPath{"PLAY", "player.attributes", "attribute[" + std::to_string(i) + "]"});
                     if (clearModified)
                         attribute.mMod = 0.f;
                     const ESM::RefId id = ESM::Attribute::indexToRefId(i);
@@ -58,8 +60,9 @@ namespace ESM
                 }
                 for (int i = 0; i < ESM::Skill::Length; ++i)
                 {
-                    StatState<float> skill;
-                    skill.load(esm, intFallback);
+                    StatState<float> skill = migration.migrateLegacyStat(
+                        esm, esm.getFormatVersion(),
+                        SaveFieldPath{"PLAY", "player.skills", "skill[" + std::to_string(i) + "]"});
                     if (clearModified)
                         skill.mMod = 0.f;
                     const ESM::RefId id = ESM::Skill::indexToRefId(i);
