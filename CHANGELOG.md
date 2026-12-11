@@ -1,6 +1,7 @@
 0.53.0
 ------
 
+    Dungeon instances can be migrated transactionally with progress and drop conservation, per-instance isolation, rollback, and deadline metrics
 
 0.52.0
 ------
